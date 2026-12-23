@@ -35,6 +35,50 @@ public class TlsCheck {
         factory = ctx.getSocketFactory();
     }
 
+    /**
+     * Opens an HTTPS connection using the bundled modern roots and TLS 1.2
+     * (Android 4.4 supports it but does not enable it by default), with SNI.
+     * Used for the GitHub update check and APK download, so old system roots
+     * do not block them. Hostname verification stays on.
+     */
+    public static HttpsURLConnection open(String url) throws Exception {
+        if (factory == null) throw new IllegalStateException("sin raices");
+        HttpsURLConnection c = (HttpsURLConnection) new URL(url).openConnection();
+        c.setSSLSocketFactory(new Tls12Factory(factory));
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(20000);
+        c.setInstanceFollowRedirects(false);
+        return c;
+    }
+
+    private static class Tls12Factory extends SSLSocketFactory {
+        private final SSLSocketFactory base;
+        Tls12Factory(SSLSocketFactory b) { base = b; }
+        private Socket wrap(Socket s, String host) {
+            if (s instanceof SSLSocket) {
+                SSLSocket ssl = (SSLSocket) s;
+                if (host != null) {
+                    try { ssl.getClass().getMethod("setHostname", String.class).invoke(ssl, host); } catch (Exception ignored) {}
+                }
+                String[] want = {"TLSv1.2", "TLSv1.1", "TLSv1"};
+                List<String> sup = Arrays.asList(ssl.getSupportedProtocols());
+                List<String> use = new ArrayList<String>();
+                for (String p : want) if (sup.contains(p)) use.add(p);
+                if (!use.isEmpty()) ssl.setEnabledProtocols(use.toArray(new String[use.size()]));
+                ssl.setEnabledCipherSuites(ssl.getSupportedCipherSuites());
+            }
+            return s;
+        }
+        public String[] getDefaultCipherSuites() { return base.getDefaultCipherSuites(); }
+        public String[] getSupportedCipherSuites() { return base.getSupportedCipherSuites(); }
+        public Socket createSocket() throws IOException { return wrap(base.createSocket(), null); }
+        public Socket createSocket(String h, int p) throws IOException { return wrap(base.createSocket(h, p), h); }
+        public Socket createSocket(String h, int p, InetAddress la, int lp) throws IOException { return wrap(base.createSocket(h, p, la, lp), h); }
+        public Socket createSocket(InetAddress a, int p) throws IOException { return wrap(base.createSocket(a, p), null); }
+        public Socket createSocket(InetAddress a, int p, InetAddress la, int lp) throws IOException { return wrap(base.createSocket(a, p, la, lp), null); }
+        public Socket createSocket(Socket s, String h, int p, boolean ac) throws IOException { return wrap(base.createSocket(s, h, p, ac), h); }
+    }
+
     public static boolean isValid(final String host) {
         if (host == null || host.length() == 0 || factory == null) return false;
         synchronized (okHosts) {

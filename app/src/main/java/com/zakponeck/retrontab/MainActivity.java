@@ -1,9 +1,11 @@
 package com.zakponeck.retrontab;
-import android.app.*;import android.content.*;import android.graphics.*;import android.media.MediaPlayer;import android.net.Uri;import android.os.*;import android.view.*;import android.webkit.*;import android.widget.*;import java.io.*;import java.util.*;
+import android.app.*;import android.content.*;import android.graphics.*;import android.media.MediaPlayer;import android.net.Uri;import android.os.*;import android.view.*;import android.webkit.*;import android.widget.*;import java.io.*;import java.util.*;import org.json.*;
 public class MainActivity extends Activity{
  LinearLayout root,side,content;TextView title;File cur;MediaPlayer mp;List<File> songs=new ArrayList<File>();int songIdx=-1;WebView web;EditText note;SharedPreferences sp;
  File clip;boolean clipCut=false;boolean adBlockOn=true;int blocked=0;float readerSize=19;java.util.List<String> tabs=new ArrayList<String>();int tabIdx=0;String lastUrl="https://es.m.wikipedia.org";TextView prog;
  int OR=0xFFFF7A00,BG=0xFF17120E,CARD=0xFF2A211A,TX=0xFFFFFFFF,MU=0xFFCBB9A6;
+ static final String APP_VERSION="1.4.0";
+ static final String UPDATE_API="https://api.github.com/repos/zakponeck/orange-retro-tab44/releases/latest";
  protected void onCreate(Bundle b){super.onCreate(b);sp=getSharedPreferences("retro",0);cur=Environment.getExternalStorageDirectory();
   root=new LinearLayout(this);root.setOrientation(LinearLayout.HORIZONTAL);root.setBackgroundColor(BG);
   side=new LinearLayout(this);side.setOrientation(LinearLayout.VERTICAL);side.setBackgroundColor(0xFF241A12);side.setPadding(14,18,14,14);
@@ -15,7 +17,7 @@ public class MainActivity extends Activity{
   title=tv("Inicio",26,TX,true);title.setPadding(22,16,22,10);title.setBackgroundColor(0xFF2E1E10);right.addView(title);
   content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(20,16,20,20);
   ScrollView csv=new ScrollView(this);csv.addView(content);right.addView(csv,new LinearLayout.LayoutParams(-1,0,1));
-  root.addView(right,new LinearLayout.LayoutParams(0,-1,1));setContentView(root);show(0);}
+  root.addView(right,new LinearLayout.LayoutParams(0,-1,1));setContentView(root);show(0);checkUpdates(false);}
  TextView tv(String s,int sz,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(sz);t.setTextColor(c);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);t.setPadding(6,8,6,8);return t;}
  Button btn(String s){Button b=new Button(this);b.setText(s);b.setTextSize(16);b.setTextColor(TX);b.setBackgroundColor(0xFF3A2A1C);b.setPadding(12,8,12,8);b.setMaxLines(2);b.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,78);p.setMargins(0,5,0,5);b.setLayoutParams(p);return b;}
  void grid2(Button a,Button b){LinearLayout r=new LinearLayout(this);r.addView(a,new LinearLayout.LayoutParams(0,84,1));LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,84,1);q.setMargins(10,0,0,0);r.addView(b,q);content.addView(r);}
@@ -25,6 +27,10 @@ public class MainActivity extends Activity{
  void card(String h,String d){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setBackgroundColor(CARD);c.setPadding(18,12,18,12);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,12);c.setLayoutParams(p);c.addView(tv(h,20,TX,true));c.addView(tv(d,16,MU,false));content.addView(c);}
  void show(int k){switch(k){case 0:home();break;case 1:files(cur);break;case 2:browser();break;case 3:reader();break;case 4:music();break;case 5:photos();break;case 6:notes();break;case 7:games();break;case 8:arcade();break;case 9:apks();break;default:credits();}}
  void home(){clear("Inicio");card("Tu Galaxy Tab revive 🍊","Todo en una app ligera para Android 4.4: archivos, navegador, lector, música, fotos, notas, juegos y arcade. Sin cuentas, sin Play Store.");
+  String upd=sp.getString("upd_ver","");
+  if(UpdateUtil.isNewer(upd,APP_VERSION)){card("🍊 Actualización encontrada: v"+UpdateUtil.clean(upd),"Tienes v"+APP_VERSION+". Toca Descargar y se baja el APK nuevo aquí mismo, luego se abre el instalador. Conserva tus favoritos y notas.");
+   Button du=obtn("⬇ Descargar actualización v"+UpdateUtil.clean(upd));du.setOnClickListener(new View.OnClickListener(){public void onClick(View v){downloadUpdate();}});content.addView(du);}
+  else{Button cu=btn("🔄 Buscar actualización (tienes v"+APP_VERSION+")");cu.setOnClickListener(new View.OnClickListener(){public void onClick(View v){checkUpdates(true);}});content.addView(cu);}
   card("Primer paso","1) Pasa este APK por Bluetooth o microSD.\n2) Ábrelo desde Descargas o Bluetooth.\n3) Instala y usa Archivos para ver todo lo demás.");
   card("Consejo","No metas banco ni correo importante en Android 4.4. Úsala sin conexión para juegos, libros y música.");}
  void files(final File dir){clear("Archivos");cur=dir;content.addView(tv(dir.getAbsolutePath(),15,MU,false));
@@ -236,7 +242,104 @@ public class MainActivity extends Activity{
   card("Cómo pasar APK sin gestor","Bluetooth: en tu teléfono comparte el APK a la tableta y acepta; queda en Bluetooth/Descargas.\nMicroSD: copia desde teléfono con adaptador y mete la tarjeta.\nLuego vuelve aquí y toca el APK.");
   if(list.isEmpty())card("Sin APK encontrados","Revisa Descargas y Bluetooth en Archivos.");
   for(final File f:list){Button b=btn("📦 "+f.getName());b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){install(f);}});content.addView(b);}}
- void credits(){clear("Créditos");card("Orange Retro Tab v1.3.0","Hecho para Brandon · zakponeck\nvargvikernes05@gmail.com\nAndroid 4.4+ · sin cuentas · sin ROMs/BIOS");}
+ void credits(){clear("Créditos");card("Orange Retro Tab v"+APP_VERSION,"Hecho para Brandon · zakponeck\nvargvikernes05@gmail.com\nAndroid 4.4+ · sin cuentas · sin ROMs/BIOS");
+  Button cu=obtn("🔄 Buscar actualización");cu.setOnClickListener(new View.OnClickListener(){public void onClick(View v){checkUpdates(true);}});content.addView(cu);
+  card("Actualizaciones","Al abrir la app se comprueba sola en GitHub (máximo cada 6 horas). Si hay versión nueva aparece «Actualización encontrada» con botón Descargar. Sin cuenta y sin Play Store.");}
+ void checkUpdates(final boolean manual){
+  long last=sp.getLong("upd_last",0);
+  if(!manual&&System.currentTimeMillis()-last<6L*60*60*1000)return;
+  if(manual)toast("Buscando actualización…");
+  new Thread(new Runnable(){public void run(){
+   String ver="",url="",notes="";long size=0;Exception err=null;
+   try{TlsCheck.init(getAssets().open("ca-roots.pem"));
+    javax.net.ssl.HttpsURLConnection c=TlsCheck.open(UPDATE_API);
+    c.setRequestProperty("Accept","application/vnd.github+json");
+    c.setRequestProperty("User-Agent","OrangeRetroTab/"+APP_VERSION);
+    int code=c.getResponseCode();
+    if(code!=200)throw new IOException("GitHub respondió "+code);
+    BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));
+    StringBuilder sb=new StringBuilder();String l;while((l=r.readLine())!=null)sb.append(l);r.close();
+    JSONObject j=new JSONObject(sb.toString());
+    String tag=j.optString("tag_name","");ver=UpdateUtil.clean(tag);
+    notes=j.optString("body","");if(notes.length()>700)notes=notes.substring(0,700)+"…";
+    JSONArray assets=j.optJSONArray("assets");
+    if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject a=assets.getJSONObject(i);
+     if(a.optString("name","").toLowerCase(Locale.US).endsWith(".apk")){url=a.optString("browser_download_url","");size=a.optLong("size",0);break;}}
+    if(url.length()==0&&tag.length()>0)url="https://github.com/zakponeck/orange-retro-tab44/releases/download/"+tag+"/Orange-Retro-Tab-"+tag+".apk";
+   }catch(Exception e){err=e;
+    // Respaldo sin API (la API gratis limita por IP): la pagina de ultima
+    // version redirige a /releases/tag/vX y de ahi sale la version.
+    try{TlsCheck.init(getAssets().open("ca-roots.pem"));
+     javax.net.ssl.HttpsURLConnection c=TlsCheck.open("https://github.com/zakponeck/orange-retro-tab44/releases/latest");
+     c.setRequestProperty("User-Agent","OrangeRetroTab/"+APP_VERSION);
+     int code=c.getResponseCode();String loc=c.getHeaderField("Location");c.disconnect();
+     if(loc!=null&&loc.contains("/releases/tag/")){
+      String tag=loc.substring(loc.indexOf("/releases/tag/")+14);
+      int q=tag.indexOf('?');if(q>=0)tag=tag.substring(0,q);
+      ver=UpdateUtil.clean(tag);
+      url="https://github.com/zakponeck/orange-retro-tab44/releases/download/"+tag+"/Orange-Retro-Tab-"+tag+".apk";
+      notes="Hay una versión nueva lista para descargar.";err=null;
+     }else throw new IOException("GitHub respondió "+code);
+    }catch(Exception e2){err=e2;}
+   }
+   if(err!=null){
+    if(manual){final Exception fe=err;runOnUiThread(new Runnable(){public void run(){
+     new AlertDialog.Builder(MainActivity.this).setTitle("No se pudo comprobar")
+      .setMessage("Revisa el WiFi e inténtalo otra vez.\n\nDetalle: "+fe.getMessage()).setPositiveButton("OK",null).show();}});}
+    return;}
+   final String fver=ver,furl=url,fnotes=notes;final long fsize=size;
+   sp.edit().putLong("upd_last",System.currentTimeMillis()).apply();
+   runOnUiThread(new Runnable(){public void run(){
+    if(UpdateUtil.isNewer(fver,APP_VERSION)){
+     sp.edit().putString("upd_ver",fver).putString("upd_url",furl).putLong("upd_size",fsize).apply();
+     new AlertDialog.Builder(MainActivity.this).setTitle("🍊 Actualización encontrada")
+      .setMessage("Nueva versión v"+fver+" (tienes v"+APP_VERSION+").\n\n"+fnotes+"\n\nSe descarga aquí mismo y se abre el instalador. Conserva tus favoritos y notas.")
+      .setPositiveButton("⬇ Descargar",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){downloadUpdate();}})
+      .setNegativeButton("Después",null).show();
+    }else{
+     sp.edit().remove("upd_ver").remove("upd_url").apply();
+     if(manual)new AlertDialog.Builder(MainActivity.this).setTitle("✓ Ya estás al día")
+      .setMessage("Tienes la última versión: v"+APP_VERSION+".").setPositiveButton("OK",null).show();
+    }}});}}).start();}
+ void downloadUpdate(){
+  final String url=sp.getString("upd_url",""),ver=UpdateUtil.clean(sp.getString("upd_ver",""));
+  if(url.length()==0){checkUpdates(true);return;}
+  final ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+  bar.setMax(100);bar.setPadding(40,30,40,10);
+  final AlertDialog dlg=new AlertDialog.Builder(this).setTitle("⬇ Descargando v"+ver)
+   .setMessage("No cierres la app…").setView(bar).setCancelable(false).show();
+  new Thread(new Runnable(){public void run(){
+   try{TlsCheck.init(getAssets().open("ca-roots.pem"));
+    String u=url;InputStream in=null;long total=sp.getLong("upd_size",0);
+    for(int hop=0;hop<6;hop++){
+     javax.net.ssl.HttpsURLConnection c=TlsCheck.open(u);
+     c.setRequestProperty("User-Agent","OrangeRetroTab/"+APP_VERSION);
+     int code=c.getResponseCode();
+     if(code==301||code==302||code==303||code==307||code==308){
+      String loc=c.getHeaderField("Location");c.disconnect();
+      if(loc==null)throw new IOException("Redirección sin destino");
+      u=loc;continue;}
+     if(code!=200)throw new IOException("Descarga respondió "+code);
+     if(c.getContentLength()>0)total=c.getContentLength();
+     in=c.getInputStream();break;}
+    if(in==null)throw new IOException("No se pudo abrir la descarga");
+    File dir=new File(Environment.getExternalStorageDirectory(),"Download");dir.mkdirs();
+    final File out=new File(dir,"Orange-Retro-Tab-v"+ver+".apk");
+    FileOutputStream fos=new FileOutputStream(out);
+    byte[] buf=new byte[16384];int r;long done=0;int lastPct=-1;
+    while((r=in.read(buf))>0){fos.write(buf,0,r);done+=r;
+     if(total>0){final int pct=(int)(done*100/total);
+      if(pct!=lastPct){lastPct=pct;runOnUiThread(new Runnable(){public void run(){bar.setProgress(pct);}});}}}
+    fos.close();in.close();
+    if(out.length()<10000)throw new IOException("El APK bajó incompleto");
+    runOnUiThread(new Runnable(){public void run(){dlg.dismiss();
+     toast("Descargado en Download/"+out.getName());install(out);}});
+   }catch(final Exception e){
+    runOnUiThread(new Runnable(){public void run(){dlg.dismiss();
+     new AlertDialog.Builder(MainActivity.this).setTitle("No se pudo descargar")
+      .setMessage("Revisa el WiFi e inténtalo otra vez, o pasa el APK por Bluetooth/microSD.\n\nDetalle: "+e.getMessage())
+      .setPositiveButton("OK",null).show();}});
+   }}}).start();}
  void startGame(int k){clear("Juego");GameView gv=new GameView(this,k);content.addView(gv,new LinearLayout.LayoutParams(-1,900));
   LinearLayout row=new LinearLayout(this);String[] bs={"◀","▲","▼","▶","●"};
   for(int i=0;i<bs.length;i++){final int d=i;Button b=obtn(bs[i]);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){gv.input(d);}});row.addView(b,new LinearLayout.LayoutParams(0,80,1));}
