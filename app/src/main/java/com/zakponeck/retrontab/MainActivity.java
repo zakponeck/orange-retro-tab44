@@ -7,17 +7,19 @@ public class MainActivity extends Activity{
  protected void onCreate(Bundle b){super.onCreate(b);sp=getSharedPreferences("retro",0);cur=Environment.getExternalStorageDirectory();
   root=new LinearLayout(this);root.setOrientation(LinearLayout.HORIZONTAL);root.setBackgroundColor(BG);
   side=new LinearLayout(this);side.setOrientation(LinearLayout.VERTICAL);side.setBackgroundColor(0xFF241A12);side.setPadding(14,18,14,14);
-  TextView logo=tv("🍊 ORANGE\nRETRO TAB",24,TX,true);side.addView(logo);side.addView(tv("Android 4.4 · sin cuentas",13,MU,false));
+  TextView logo=tv("🍊 ORANGE\nRETRO TAB",21,TX,true);side.addView(logo);side.addView(tv("Android 4.4 · sin cuentas",13,MU,false));
   String[] m={"🏠 Inicio","📁 Archivos","🌐 Navegador","📖 Lector","🎵 Música","🖼 Fotos","📝 Notas","🎮 Juegos","🕹 Arcade Lite","📦 Instalar APK","⚙ Créditos"};
   for(int i=0;i<m.length;i++){final int k=i;Button btn=btn(m[i]);btn.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);btn.setOnClickListener(new View.OnClickListener(){public void onClick(View v){show(k);}});side.addView(btn);}
-  ScrollView sv=new ScrollView(this);sv.addView(side);root.addView(sv,new LinearLayout.LayoutParams(300,-1));
+  ScrollView sv=new ScrollView(this);sv.addView(side);int sideW=getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT?215:300;root.addView(sv,new LinearLayout.LayoutParams(sideW,-1));
   LinearLayout right=new LinearLayout(this);right.setOrientation(LinearLayout.VERTICAL);
   title=tv("Inicio",26,TX,true);title.setPadding(22,16,22,10);title.setBackgroundColor(0xFF2E1E10);right.addView(title);
   content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(20,16,20,20);
   ScrollView csv=new ScrollView(this);csv.addView(content);right.addView(csv,new LinearLayout.LayoutParams(-1,0,1));
   root.addView(right,new LinearLayout.LayoutParams(0,-1,1));setContentView(root);show(0);}
  TextView tv(String s,int sz,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(sz);t.setTextColor(c);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);t.setPadding(6,8,6,8);return t;}
- Button btn(String s){Button b=new Button(this);b.setText(s);b.setTextSize(17);b.setTextColor(TX);b.setBackgroundColor(0xFF3A2A1C);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,64);p.setMargins(0,5,0,5);b.setLayoutParams(p);return b;}
+ Button btn(String s){Button b=new Button(this);b.setText(s);b.setTextSize(16);b.setTextColor(TX);b.setBackgroundColor(0xFF3A2A1C);b.setPadding(12,8,12,8);b.setMaxLines(2);b.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,78);p.setMargins(0,5,0,5);b.setLayoutParams(p);return b;}
+ void grid2(Button a,Button b){LinearLayout r=new LinearLayout(this);r.addView(a,new LinearLayout.LayoutParams(0,84,1));LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,84,1);q.setMargins(10,0,0,0);r.addView(b,q);content.addView(r);}
+ void section(String t){TextView h=tv(t,19,OR,true);h.setPadding(6,18,6,6);content.addView(h);}
  Button obtn(String s){Button b=btn(s);b.setBackgroundColor(OR);b.setTextColor(0xFF201205);return b;}
  void clear(String t){title.setText(t);content.removeAllViews();if(web!=null){web.destroy();web=null;}}
  void card(String h,String d){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setBackgroundColor(CARD);c.setPadding(18,12,18,12);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,12);c.setLayoutParams(p);c.addView(tv(h,20,TX,true));c.addView(tv(d,16,MU,false));content.addView(c);}
@@ -65,9 +67,23 @@ public class MainActivity extends Activity{
  void install(File f){try{Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(Uri.fromFile(f),"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){toast("No se pudo abrir instalador");}}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
  void browser(){browserAt(lastUrl);}
- void browserAt(String startUrl){clear("Navegador ligero");if(tabs.isEmpty())tabs.add(startUrl);
-  final EditText url=new EditText(this);url.setText(startUrl);url.setTextColor(TX);url.setHint("Dirección o búsqueda…");url.setHintTextColor(MU);url.setBackgroundColor(CARD);url.setTextSize(17);url.setSingleLine(true);content.addView(url);
+ void browserAt(String startUrl){clear("Navegador ligero");try{TlsCheck.init(getAssets().open("ca-roots.pem"));}catch(Exception ex){}if(tabs.isEmpty())tabs.add(startUrl);
+  final EditText url=new EditText(this);url.setText(startUrl);url.setTextColor(TX);url.setHint("Dirección o búsqueda…");url.setHintTextColor(MU);url.setBackgroundColor(CARD);url.setTextSize(16);url.setSingleLine(true);url.setPadding(16,14,16,14);
+  content.addView(url,new LinearLayout.LayoutParams(-1,78));
+  LinearLayout row=new LinearLayout(this);
+  Button go=obtn("Ir ▶");go.setOnClickListener(new View.OnClickListener(){public void onClick(View v){goUrl(url.getText().toString());}});
+  Button back=btn("◀");back.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(web.canGoBack())web.goBack();}});
+  Button fwd=btn("▶");fwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(web.canGoForward())web.goForward();}});
+  Button rel=btn("↻");rel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.reload();}});
+  Button stop=btn("✕");stop.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.stopLoading();if(prog!=null)prog.setText("Detenido");}});
+  Button home=btn("🏠");home.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(sp.getString("home","https://es.m.wikipedia.org"));}});
+  row.addView(go,new LinearLayout.LayoutParams(0,78,2));row.addView(back,new LinearLayout.LayoutParams(0,78,1));row.addView(fwd,new LinearLayout.LayoutParams(0,78,1));row.addView(rel,new LinearLayout.LayoutParams(0,78,1));row.addView(stop,new LinearLayout.LayoutParams(0,78,1));row.addView(home,new LinearLayout.LayoutParams(0,78,1));content.addView(row);
   prog=tv("",14,OR,true);content.addView(prog);
+  LinearLayout trow=new LinearLayout(this);
+  for(int i=0;i<tabs.size();i++){final int k=i;Button tb=btn((k==tabIdx?"● ":"○ ")+(k+1));tb.setOnClickListener(new View.OnClickListener(){public void onClick(View v){tabIdx=k;browserAt(tabs.get(k));}});
+   tb.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){if(tabs.size()>1){tabs.remove(k);tabIdx=0;browserAt(tabs.get(0));}return true;}});trow.addView(tb,new LinearLayout.LayoutParams(0,68,1));}
+  Button nt=obtn("＋ Pestaña");nt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(tabs.size()>=5){toast("Máximo 5 pestañas en esta tableta");return;}tabs.add("https://es.m.wikipedia.org");tabIdx=tabs.size()-1;browserAt(tabs.get(tabIdx));}});
+  trow.addView(nt,new LinearLayout.LayoutParams(0,68,2));content.addView(trow);
   web=new WebView(this);WebSettings ws=web.getSettings();
   ws.setJavaScriptEnabled(sp.getBoolean("js",true));ws.setDomStorageEnabled(true);ws.setLoadWithOverviewMode(true);ws.setUseWideViewPort(true);
   ws.setBuiltInZoomControls(true);ws.setSupportZoom(true);ws.setDisplayZoomControls(false);
@@ -78,61 +94,63 @@ public class MainActivity extends Activity{
   web.setWebViewClient(new WebViewClient(){public void onPageFinished(WebView v,String u){url.setText(u);lastUrl=u;if(tabIdx<tabs.size())tabs.set(tabIdx,u);addHist(u);}
    public WebResourceResponse shouldInterceptRequest(WebView v,String u){if(adBlockOn&&AdBlock.isAd(u)){blocked++;return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}return null;}
    public void onReceivedError(WebView v,int c,String d,String u){toast("No cargó (sitio moderno o sin red): "+d);}
-   public void onReceivedSslError(WebView v,SslErrorHandler h,android.net.http.SslError e){h.cancel();toast("Certificado no confiable en Android 4.4: página detenida por seguridad");}});
+   public void onReceivedSslError(WebView v,final SslErrorHandler h,android.net.http.SslError e){
+     // Raíces de Android 4.4 viejas: validamos nosotros con raíces modernas
+     // incluidas en la app. Solo pasa si cadena + nombre de sitio son válidos.
+     String host=null;try{host=Uri.parse(e.getUrl()).getHost();}catch(Exception ex){}
+     final String fh=host;
+     if(fh==null){h.cancel();toast("Certificado no válido: página detenida por seguridad");return;}
+     toast("Verificando certificado con raíces modernas…");
+     new Thread(new Runnable(){public void run(){final boolean ok=TlsCheck.isValid(fh);
+       runOnUiThread(new Runnable(){public void run(){if(ok){h.proceed();}else{h.cancel();toast("Certificado no válido para "+fh+": página detenida por seguridad");}}});}}).start();}});
   web.setDownloadListener(new DownloadListener(){public void onDownloadStart(String u,String ua,String cd,String mime,long len){download(u);}});
-  LinearLayout row=new LinearLayout(this);
-  Button go=obtn("Ir");go.setOnClickListener(new View.OnClickListener(){public void onClick(View v){goUrl(url.getText().toString());}});
-  Button back=btn("◀");back.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(web.canGoBack())web.goBack();}});
-  Button fwd=btn("▶");fwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(web.canGoForward())web.goForward();}});
-  Button rel=btn("↻");rel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.reload();}});
-  Button stop=btn("✕");stop.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.stopLoading();if(prog!=null)prog.setText("Detenido");}});
-  Button home=btn("🏠");home.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(sp.getString("home","https://es.m.wikipedia.org"));}});
-  row.addView(go,new LinearLayout.LayoutParams(0,64,1));row.addView(back,new LinearLayout.LayoutParams(0,64,1));row.addView(fwd,new LinearLayout.LayoutParams(0,64,1));row.addView(rel,new LinearLayout.LayoutParams(0,64,1));row.addView(stop,new LinearLayout.LayoutParams(0,64,1));row.addView(home,new LinearLayout.LayoutParams(0,64,1));content.addView(row);
-  // Pestañas ligeras (guardan dirección, no cargan todas a la vez: cuida la RAM)
-  LinearLayout trow=new LinearLayout(this);
-  for(int i=0;i<tabs.size();i++){final int k=i;Button tb=btn((k==tabIdx?"● ":"○ ")+(k+1));tb.setOnClickListener(new View.OnClickListener(){public void onClick(View v){tabIdx=k;browserAt(tabs.get(k));}});
-   tb.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){if(tabs.size()>1){tabs.remove(k);tabIdx=0;browserAt(tabs.get(0));}return true;}});trow.addView(tb,new LinearLayout.LayoutParams(0,56,1));}
-  Button nt=obtn("＋ Pestaña");nt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(tabs.size()>=5){toast("Máximo 5 pestañas en esta tableta");return;}tabs.add("https://es.m.wikipedia.org");tabIdx=tabs.size()-1;browserAt(tabs.get(tabIdx));}});
-  trow.addView(nt,new LinearLayout.LayoutParams(0,56,2));content.addView(trow);
+  content.addView(web,new LinearLayout.LayoutParams(-1,820));
   content.addView(tv("Pestañas: toca para cambiar, mantén presionada para cerrar.",13,MU,false));
-  LinearLayout row2=new LinearLayout(this);
-  Button ad=btn(adBlockOn?"🛡 Anuncios: bloqueados ("+blocked+")":"🛡 Anuncios: permitidos");ad.setOnClickListener(new View.OnClickListener(){public void onClick(View v){adBlockOn=!adBlockOn;toast(adBlockOn?"Bloqueador activado":"Bloqueador apagado");browserAt(lastUrl);}});
-  Button fav=btn("⭐ Guardar favorito");fav.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String old=sp.getString("favs","");if(!old.contains(lastUrl))sp.edit().putString("favs",old+lastUrl+"\n").apply();toast("Favorito guardado");}});
+  section("⭐ Esta página");
   Button read=obtn("📖 Modo lectura");read.setOnClickListener(new View.OnClickListener(){public void onClick(View v){readerMode();}});
-  row2.addView(ad,new LinearLayout.LayoutParams(0,64,1));row2.addView(fav,new LinearLayout.LayoutParams(0,64,1));row2.addView(read,new LinearLayout.LayoutParams(0,64,1));content.addView(row2);
-  LinearLayout row3=new LinearLayout(this);
-  Button imgs=btn(sp.getBoolean("imgs",true)?"🖼 Imágenes: sí":"🖼 Imágenes: no (ahorra datos)");imgs.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putBoolean("imgs",!sp.getBoolean("imgs",true)).apply();browserAt(lastUrl);}});
-  Button js=btn(sp.getBoolean("js",true)?"⚙ JavaScript: sí":"⚙ JavaScript: no (más ligero)");js.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putBoolean("js",!sp.getBoolean("js",true)).apply();browserAt(lastUrl);}});
-  Button desk=btn(sp.getBoolean("desktop",false)?"🖥 Vista: escritorio":"📱 Vista: móvil");desk.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putBoolean("desktop",!sp.getBoolean("desktop",false)).apply();browserAt(lastUrl);}});
-  row3.addView(imgs,new LinearLayout.LayoutParams(0,64,1));row3.addView(js,new LinearLayout.LayoutParams(0,64,1));row3.addView(desk,new LinearLayout.LayoutParams(0,64,1));content.addView(row3);
-  LinearLayout row4=new LinearLayout(this);
-  Button zm=btn("A- Letra");zm.setOnClickListener(new View.OnClickListener(){public void onClick(View v){int z=Math.max(70,sp.getInt("zoom",100)-15);sp.edit().putInt("zoom",z).apply();web.getSettings().setTextZoom(z);toast("Letra "+z+"%");}});
-  Button zp=btn("A+ Letra");zp.setOnClickListener(new View.OnClickListener(){public void onClick(View v){int z=Math.min(200,sp.getInt("zoom",100)+15);sp.edit().putInt("zoom",z).apply();web.getSettings().setTextZoom(z);toast("Letra "+z+"%");}});
+  Button fav=btn("⭐ Guardar favorito");fav.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String old=sp.getString("favs","");if(!old.contains(lastUrl))sp.edit().putString("favs",old+lastUrl+"\n").apply();toast("Favorito guardado");}});
+  grid2(read,fav);
   Button copy=btn("📋 Copiar enlace");copy.setOnClickListener(new View.OnClickListener(){public void onClick(View v){android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cm.setPrimaryClip(ClipData.newPlainText("url",lastUrl));toast("Enlace copiado");}});
   Button share=btn("↗ Compartir");share.setOnClickListener(new View.OnClickListener(){public void onClick(View v){Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,lastUrl);startActivity(Intent.createChooser(i,"Compartir enlace"));}});
-  row4.addView(zm,new LinearLayout.LayoutParams(0,64,1));row4.addView(zp,new LinearLayout.LayoutParams(0,64,1));row4.addView(copy,new LinearLayout.LayoutParams(0,64,1));row4.addView(share,new LinearLayout.LayoutParams(0,64,1));content.addView(row4);
-  LinearLayout row5=new LinearLayout(this);
+  grid2(copy,share);
   Button setHome=btn("🏠 Fijar como inicio");setHome.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putString("home",lastUrl).apply();toast("Página de inicio guardada");}});
-  Button clearC=btn("🧹 Limpiar caché y cookies");clearC.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.clearCache(true);web.clearHistory();CookieManager.getInstance().removeAllCookie();toast("Caché, historial web y cookies limpios");}});
-  Button ext=btn("🌐 Abrir en otro navegador");ext.setOnClickListener(new View.OnClickListener(){public void onClick(View v){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(lastUrl)));}catch(Exception e){toast("No hay otro navegador");}}});
-  row5.addView(setHome,new LinearLayout.LayoutParams(0,64,1));row5.addView(clearC,new LinearLayout.LayoutParams(0,64,1));row5.addView(ext,new LinearLayout.LayoutParams(0,64,1));content.addView(row5);
-  final EditText find=new EditText(this);find.setHint("Buscar texto en esta página…");find.setTextColor(TX);find.setHintTextColor(MU);find.setBackgroundColor(CARD);content.addView(find);
-  LinearLayout frow=new LinearLayout(this);
-  Button fb=obtn("🔎 Buscar en página");fb.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.findAllAsync(find.getText().toString());}});
+  Button ext=btn("🌐 Abrir en otro");ext.setOnClickListener(new View.OnClickListener(){public void onClick(View v){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(lastUrl)));}catch(Exception e){toast("No hay otro navegador");}}});
+  grid2(setHome,ext);
+  section("🔎 Buscar en la página");
+  final EditText find=new EditText(this);find.setHint("Texto a buscar…");find.setTextColor(TX);find.setHintTextColor(MU);find.setBackgroundColor(CARD);find.setTextSize(16);find.setPadding(16,14,16,14);
+  content.addView(find,new LinearLayout.LayoutParams(-1,78));
+  Button fb=obtn("🔎 Buscar");fb.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.findAllAsync(find.getText().toString());}});
   Button fn=btn("Siguiente ▾");fn.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.findNext(true);}});
+  grid2(fb,fn);
   Button fp=btn("Anterior ▴");fp.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.findNext(false);}});
-  frow.addView(fb,new LinearLayout.LayoutParams(0,64,2));frow.addView(fn,new LinearLayout.LayoutParams(0,64,1));frow.addView(fp,new LinearLayout.LayoutParams(0,64,1));content.addView(frow);
-  content.addView(tv("Sitios ligeros que sí suelen entrar en Android 4.4:",16,TX,true));
-  String[][] sites={{"Wikipedia ES","https://es.m.wikipedia.org"},{"Wikipedia EN","https://en.m.wikipedia.org"},{"Buscador ligero","https://html.duckduckgo.com/html/"},{"Wikcionario","https://es.m.wiktionary.org"},{"Libros gratis (Gutenberg)","https://www.gutenberg.org"},{"Noticias texto (BBC Mundo)","https://www.bbc.com/mundo"}};
-  LinearLayout srow=null;for(int i=0;i<sites.length;i++){if(i%3==0){srow=new LinearLayout(this);content.addView(srow);}final String u=sites[i][1];Button b=btn(sites[i][0]);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(u);}});srow.addView(b,new LinearLayout.LayoutParams(0,64,1));}
-  String favs=sp.getString("favs","");if(favs.length()>0){content.addView(tv("⭐ Favoritos (mantén presionado para borrar):",16,TX,true));
+  Button clearC=btn("🧹 Limpiar caché");clearC.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.clearCache(true);web.clearHistory();CookieManager.getInstance().removeAllCookie();toast("Caché, historial web y cookies limpios");}});
+  grid2(fp,clearC);
+  section("⚙ Ajustes ligeros");
+  Button ad=btn(adBlockOn?"🛡 Anuncios: bloqueados":"🛡 Anuncios: permitidos");ad.setOnClickListener(new View.OnClickListener(){public void onClick(View v){adBlockOn=!adBlockOn;toast(adBlockOn?"Bloqueador activado":"Bloqueador apagado");browserAt(lastUrl);}});
+  Button imgs=btn(sp.getBoolean("imgs",true)?"🖼 Imágenes: sí":"🖼 Imágenes: no");imgs.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putBoolean("imgs",!sp.getBoolean("imgs",true)).apply();browserAt(lastUrl);}});
+  grid2(ad,imgs);
+  Button js=btn(sp.getBoolean("js",true)?"⚙ JavaScript: sí":"⚙ JavaScript: no");js.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putBoolean("js",!sp.getBoolean("js",true)).apply();browserAt(lastUrl);}});
+  Button desk=btn(sp.getBoolean("desktop",false)?"🖥 Vista: escritorio":"📱 Vista: móvil");desk.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putBoolean("desktop",!sp.getBoolean("desktop",false)).apply();browserAt(lastUrl);}});
+  grid2(js,desk);
+  Button zm=btn("A− Letra");zm.setOnClickListener(new View.OnClickListener(){public void onClick(View v){int z=Math.max(70,sp.getInt("zoom",100)-15);sp.edit().putInt("zoom",z).apply();web.getSettings().setTextZoom(z);toast("Letra "+z+"%");}});
+  Button zp=btn("A＋ Letra");zp.setOnClickListener(new View.OnClickListener(){public void onClick(View v){int z=Math.min(200,sp.getInt("zoom",100)+15);sp.edit().putInt("zoom",z).apply();web.getSettings().setTextZoom(z);toast("Letra "+z+"%");}});
+  grid2(zm,zp);
+  if(blocked>0)content.addView(tv("🛡 Anuncios bloqueados en esta sesión: "+blocked,14,MU,false));
+  section("🌐 Sitios ligeros para Android 4.4");
+  String[][] sites={{"Wikipedia ES","https://es.m.wikipedia.org"},{"Wikipedia EN","https://en.m.wikipedia.org"},{"Buscador ligero","https://html.duckduckgo.com/html/"},{"Wikcionario","https://es.m.wiktionary.org"},{"Libros gratis","https://www.gutenberg.org"},{"Noticias BBC Mundo","https://www.bbc.com/mundo"}};
+  for(int i=0;i<sites.length;i+=2){final String u1=sites[i][1],u2=sites[i+1][1];
+   Button b1=btn(sites[i][0]);b1.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(u1);}});
+   Button b2=btn(sites[i+1][0]);b2.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(u2);}});
+   grid2(b1,b2);}
+  String favs=sp.getString("favs","");if(favs.length()>0){section("⭐ Favoritos");
+   content.addView(tv("Mantén presionado un favorito para borrarlo.",13,MU,false));
    for(final String f:favs.split("\n"))if(f.length()>3){Button b=btn("⭐ "+f);b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(f);}});
     b.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){sp.edit().putString("favs",sp.getString("favs","").replace(f+"\n","")).apply();toast("Favorito borrado");browserAt(lastUrl);return true;}});content.addView(b);}}
-  String hist=sp.getString("hist","");if(hist.length()>0){content.addView(tv("🕘 Historial reciente:",16,TX,true));int shown=0;
+  String hist=sp.getString("hist","");if(hist.length()>0){section("🕘 Historial reciente");int shown=0;
    for(final String f:hist.split("\n"))if(f.length()>3&&shown<8){shown++;Button b=btn(f);b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(f);}});content.addView(b);}
    Button ch=btn("🧹 Borrar historial");ch.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().remove("hist").apply();browserAt(lastUrl);}});content.addView(ch);}
-  content.addView(tv("Descargas van a la carpeta Download. Banco/correo/redes pesadas/YouTube moderno no: motor web 4.4 viejo y certificados vencidos. No metas cuentas importantes.",14,MU,false));
-  content.addView(web,new LinearLayout.LayoutParams(-1,900));web.loadUrl(startUrl);}
+  card("⚠ Ojo con cuentas","Descargas van a la carpeta Download. Banco, correo, redes pesadas y YouTube moderno no entran: motor web 4.4 viejo. Los certificados se verifican con raíces modernas incluidas en la app, sin cuentas; si uno es falso o vencido, la página se detiene. No metas cuentas importantes.");
+  web.loadUrl(startUrl);}
  void goUrl(String q){q=q.trim();if(q.length()==0)return;
   if(q.contains(" ")||!q.contains(".")){try{web.loadUrl("https://html.duckduckgo.com/html/?q="+java.net.URLEncoder.encode(q,"UTF-8"));}catch(Exception e){}return;}
   if(!q.startsWith("http"))q="https://"+q;web.loadUrl(q);}
@@ -194,7 +212,7 @@ public class MainActivity extends Activity{
   card("Cómo pasar APK sin gestor","Bluetooth: en tu teléfono comparte el APK a la tableta y acepta; queda en Bluetooth/Descargas.\nMicroSD: copia desde teléfono con adaptador y mete la tarjeta.\nLuego vuelve aquí y toca el APK.");
   if(list.isEmpty())card("Sin APK encontrados","Revisa Descargas y Bluetooth en Archivos.");
   for(final File f:list){Button b=btn("📦 "+f.getName());b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){install(f);}});content.addView(b);}}
- void credits(){clear("Créditos");card("Orange Retro Tab","Hecho para Brandon · zakponeck\nvargvikernes05@gmail.com\nAndroid 4.4+ · sin cuentas · sin ROMs/BIOS");}
+ void credits(){clear("Créditos");card("Orange Retro Tab v1.2.0","Hecho para Brandon · zakponeck\nvargvikernes05@gmail.com\nAndroid 4.4+ · sin cuentas · sin ROMs/BIOS");}
  void startGame(int k){clear("Juego");GameView gv=new GameView(this,k);content.addView(gv,new LinearLayout.LayoutParams(-1,900));
   LinearLayout row=new LinearLayout(this);String[] bs={"◀","▲","▼","▶","●"};
   for(int i=0;i<bs.length;i++){final int d=i;Button b=obtn(bs[i]);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){gv.input(d);}});row.addView(b,new LinearLayout.LayoutParams(0,80,1));}

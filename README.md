@@ -13,3 +13,6 @@ Ver `GUIA.md` para pasar el APK por Bluetooth o microSD sin gestor de archivos.
 
 ## v1.1.0 — Navegador más completo
 Pestañas ligeras (hasta 5, guardar dirección sin cargar todas), historial reciente con borrado, favoritos borrables con presión larga, descargas a Download con aviso, modo lectura (extrae texto, A-/A+, guardar en Descargas), buscar en página, barra de progreso y detener, página de inicio fijable, sitios ligeros (Wikipedia, buscador, Wikcionario, Gutenberg, BBC Mundo), imágenes sí/no para ahorrar datos, JavaScript sí/no, vista móvil/escritorio, tamaño de letra, copiar/compartir enlace, abrir en otro navegador, limpiar caché/cookies, y certificados no confiables se detienen por seguridad. Misma firma que v1.0.0: instala encima y conserva datos.
+
+## v1.2.0 — Navegador bonito en vertical + certificados modernos
+Rediseño del navegador para tableta vertical: barra de dirección visible arriba, página justo debajo, herramientas en secciones con botones grandes en 2 columnas sin texto cortado, menú lateral más angosto en vertical. Certificados: Android 4.4 trae raíces viejas y rechazaba sitios buenos; ahora la app incluye raíces modernas (121 autoridades) y valida cadena + nombre del sitio antes de dejar pasar una página. Certificado falso, vencido o de otro sitio sigue detenido. Sin cuentas. Misma firma: instala encima y conserva favoritos/notas.
