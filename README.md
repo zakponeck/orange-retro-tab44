@@ -22,3 +22,6 @@ El navegador ahora se abre a pantalla completa: sin menú lateral ni título, ba
 
 ## v1.4.0 — Aviso de actualización encontrada
 Al abrir la app se comprueba sola en GitHub Releases (máximo cada 6 horas) y también hay botón «Buscar actualización» en Inicio y Créditos. Si hay versión nueva aparece «🍊 Actualización encontrada» con las notas y botón Descargar: el APK se baja dentro de la app a Download usando las raíces TLS modernas (Android 4.4 no se bloquea por certificados viejos), con barra de progreso, y al terminar se abre el instalador. Sin cuenta y sin Play Store. Misma firma: instala encima y conserva favoritos/notas.
+
+## v1.5.0 — Lector propio para Wikipedia y buscador
+Wikipedia y DuckDuckGo llegaban en blanco en el motor web viejo de Android 4.4. Ahora esos sitios (y Wikcionario, Gutenberg, BBC) se abren con el **lector propio**: la app descarga la página ella misma con TLS moderno y raíces incluidas, y la muestra como texto limpio a pantalla completa, sin anuncios, con título, tamaño de letra A-/A+, favorito y enlaces tocables al final. Buscar palabras en la barra usa DuckDuckGo Lite por el lector propio. Si una página normal llega en blanco, se reintenta sola con el lector propio. Botón atrás vuelve a la página anterior del lector. Sin cuentas. Misma firma: instala encima y conserva favoritos/notas.
