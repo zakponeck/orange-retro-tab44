@@ -21,7 +21,7 @@ public class MainActivity extends Activity{
  void grid2(Button a,Button b){LinearLayout r=new LinearLayout(this);r.addView(a,new LinearLayout.LayoutParams(0,84,1));LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,84,1);q.setMargins(10,0,0,0);r.addView(b,q);content.addView(r);}
  void section(String t){TextView h=tv(t,19,OR,true);h.setPadding(6,18,6,6);content.addView(h);}
  Button obtn(String s){Button b=btn(s);b.setBackgroundColor(OR);b.setTextColor(0xFF201205);return b;}
- void clear(String t){title.setText(t);content.removeAllViews();if(web!=null){web.destroy();web=null;}}
+ void clear(String t){inBrowser=false;setContentView(root);title.setText(t);content.removeAllViews();if(web!=null){web.destroy();web=null;}}
  void card(String h,String d){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setBackgroundColor(CARD);c.setPadding(18,12,18,12);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,12);c.setLayoutParams(p);c.addView(tv(h,20,TX,true));c.addView(tv(d,16,MU,false));content.addView(c);}
  void show(int k){switch(k){case 0:home();break;case 1:files(cur);break;case 2:browser();break;case 3:reader();break;case 4:music();break;case 5:photos();break;case 6:notes();break;case 7:games();break;case 8:arcade();break;case 9:apks();break;default:credits();}}
  void home(){clear("Inicio");card("Tu Galaxy Tab revive 🍊","Todo en una app ligera para Android 4.4: archivos, navegador, lector, música, fotos, notas, juegos y arcade. Sin cuentas, sin Play Store.");
@@ -67,92 +67,116 @@ public class MainActivity extends Activity{
  void install(File f){try{Intent i=new Intent(Intent.ACTION_VIEW);i.setDataAndType(Uri.fromFile(f),"application/vnd.android.package-archive");i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);}catch(Exception e){toast("No se pudo abrir instalador");}}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
  void browser(){browserAt(lastUrl);}
- void browserAt(String startUrl){clear("Navegador ligero");try{TlsCheck.init(getAssets().open("ca-roots.pem"));}catch(Exception ex){}if(tabs.isEmpty())tabs.add(startUrl);
-  final EditText url=new EditText(this);url.setText(startUrl);url.setTextColor(TX);url.setHint("Dirección o búsqueda…");url.setHintTextColor(MU);url.setBackgroundColor(CARD);url.setTextSize(16);url.setSingleLine(true);url.setPadding(16,14,16,14);
-  content.addView(url,new LinearLayout.LayoutParams(-1,78));
-  LinearLayout row=new LinearLayout(this);
-  Button go=obtn("Ir ▶");go.setOnClickListener(new View.OnClickListener(){public void onClick(View v){goUrl(url.getText().toString());}});
-  Button back=btn("◀");back.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(web.canGoBack())web.goBack();}});
-  Button fwd=btn("▶");fwd.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(web.canGoForward())web.goForward();}});
-  Button rel=btn("↻");rel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.reload();}});
-  Button stop=btn("✕");stop.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.stopLoading();if(prog!=null)prog.setText("Detenido");}});
-  Button home=btn("🏠");home.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(sp.getString("home","https://es.m.wikipedia.org"));}});
-  row.addView(go,new LinearLayout.LayoutParams(0,78,2));row.addView(back,new LinearLayout.LayoutParams(0,78,1));row.addView(fwd,new LinearLayout.LayoutParams(0,78,1));row.addView(rel,new LinearLayout.LayoutParams(0,78,1));row.addView(stop,new LinearLayout.LayoutParams(0,78,1));row.addView(home,new LinearLayout.LayoutParams(0,78,1));content.addView(row);
-  prog=tv("",14,OR,true);content.addView(prog);
-  LinearLayout trow=new LinearLayout(this);
+ boolean inBrowser=false;EditText urlBox;String fallbackFor="";
+ void browserAt(String startUrl){clear("Navegador ligero");inBrowser=true;try{TlsCheck.init(getAssets().open("ca-roots.pem"));}catch(Exception ex){}if(tabs.isEmpty())tabs.add(startUrl);
+  LinearLayout broot=new LinearLayout(this);broot.setOrientation(LinearLayout.VERTICAL);broot.setBackgroundColor(BG);
+  LinearLayout top=new LinearLayout(this);top.setPadding(8,8,8,4);
+  Button back=btn("◀");back.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(web!=null&&web.canGoBack())web.goBack();else show(0);}});
+  urlBox=new EditText(this);urlBox.setText(startUrl);urlBox.setTextColor(TX);urlBox.setHint("Dirección o búsqueda…");urlBox.setHintTextColor(MU);urlBox.setBackgroundColor(CARD);urlBox.setTextSize(16);urlBox.setSingleLine(true);urlBox.setPadding(14,10,14,10);
+  urlBox.setOnEditorActionListener(new TextView.OnEditorActionListener(){public boolean onEditorAction(TextView v,int a,KeyEvent e){goUrl(urlBox.getText().toString());return true;}});
+  Button go=obtn("Ir");go.setOnClickListener(new View.OnClickListener(){public void onClick(View v){goUrl(urlBox.getText().toString());}});
+  Button rel=btn("↻");rel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(web!=null)web.reload();}});
+  Button menu=obtn("☰");menu.setOnClickListener(new View.OnClickListener(){public void onClick(View v){browserMenu();}});
+  Button exit=btn("✕");exit.setOnClickListener(new View.OnClickListener(){public void onClick(View v){show(0);}});
+  top.addView(back,new LinearLayout.LayoutParams(64,72));top.addView(urlBox,new LinearLayout.LayoutParams(0,72,1));
+  top.addView(go,new LinearLayout.LayoutParams(76,72));top.addView(rel,new LinearLayout.LayoutParams(64,72));
+  top.addView(menu,new LinearLayout.LayoutParams(72,72));top.addView(exit,new LinearLayout.LayoutParams(64,72));
+  broot.addView(top);
+  LinearLayout trow=new LinearLayout(this);trow.setPadding(8,0,8,4);
   for(int i=0;i<tabs.size();i++){final int k=i;Button tb=btn((k==tabIdx?"● ":"○ ")+(k+1));tb.setOnClickListener(new View.OnClickListener(){public void onClick(View v){tabIdx=k;browserAt(tabs.get(k));}});
-   tb.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){if(tabs.size()>1){tabs.remove(k);tabIdx=0;browserAt(tabs.get(0));}return true;}});trow.addView(tb,new LinearLayout.LayoutParams(0,68,1));}
+   tb.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){if(tabs.size()>1){tabs.remove(k);tabIdx=0;browserAt(tabs.get(0));}return true;}});trow.addView(tb,new LinearLayout.LayoutParams(0,56,1));}
   Button nt=obtn("＋ Pestaña");nt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(tabs.size()>=5){toast("Máximo 5 pestañas en esta tableta");return;}tabs.add("https://es.m.wikipedia.org");tabIdx=tabs.size()-1;browserAt(tabs.get(tabIdx));}});
-  trow.addView(nt,new LinearLayout.LayoutParams(0,68,2));content.addView(trow);
-  web=new WebView(this);WebSettings ws=web.getSettings();
-  ws.setJavaScriptEnabled(sp.getBoolean("js",true));ws.setDomStorageEnabled(true);ws.setLoadWithOverviewMode(true);ws.setUseWideViewPort(true);
+  trow.addView(nt,new LinearLayout.LayoutParams(0,56,2));broot.addView(trow);
+  prog=tv("",13,OR,true);prog.setPadding(14,0,14,2);broot.addView(prog);
+  web=new WebView(this);web.setBackgroundColor(0xFFFFFFFF);web.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+  WebSettings ws=web.getSettings();
+  ws.setJavaScriptEnabled(sp.getBoolean("js",true));ws.setDomStorageEnabled(true);ws.setDatabaseEnabled(true);
+  ws.setLoadWithOverviewMode(true);ws.setUseWideViewPort(true);
   ws.setBuiltInZoomControls(true);ws.setSupportZoom(true);ws.setDisplayZoomControls(false);
-  ws.setLoadsImagesAutomatically(sp.getBoolean("imgs",true));ws.setTextZoom(sp.getInt("zoom",100));
-  ws.setCacheMode(WebSettings.LOAD_DEFAULT);
-  if(sp.getBoolean("desktop",false))ws.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/534.30 Chrome/40 Safari/534.30");
+  ws.setLoadsImagesAutomatically(sp.getBoolean("imgs",true));ws.setBlockNetworkImage(!sp.getBoolean("imgs",true));
+  ws.setTextZoom(sp.getInt("zoom",100));ws.setCacheMode(WebSettings.LOAD_DEFAULT);
+  ws.setAllowFileAccess(true);ws.setAllowContentAccess(true);
+  if(sp.getBoolean("desktop",false))ws.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/40 Safari/537.36");
+  else ws.setUserAgentString("Mozilla/5.0 (Linux; Android 4.4; SM-T230NU) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/40.0.2214.89 Mobile Safari/537.36");
   web.setWebChromeClient(new WebChromeClient(){public void onProgressChanged(WebView v,int pr){if(prog!=null)prog.setText(pr<100?("Cargando… "+pr+"%"):"✓ Listo");}});
-  web.setWebViewClient(new WebViewClient(){public void onPageFinished(WebView v,String u){url.setText(u);lastUrl=u;if(tabIdx<tabs.size())tabs.set(tabIdx,u);addHist(u);}
+  web.setWebViewClient(new WebViewClient(){
+   public void onPageStarted(WebView v,String u,Bitmap f){if(prog!=null)prog.setText("Cargando…");if(urlBox!=null&&u!=null&&!u.startsWith("about:"))urlBox.setText(u);}
+   public void onPageFinished(WebView v,String u){if(u==null||u.startsWith("about:"))return;if(urlBox!=null)urlBox.setText(u);lastUrl=u;if(tabIdx<tabs.size())tabs.set(tabIdx,u);addHist(u);checkBlank(v,u);}
    public WebResourceResponse shouldInterceptRequest(WebView v,String u){if(adBlockOn&&AdBlock.isAd(u)){blocked++;return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}return null;}
-   public void onReceivedError(WebView v,int c,String d,String u){toast("No cargó (sitio moderno o sin red): "+d);}
+   public void onReceivedError(WebView v,int c,String d,String u){if(u!=null&&u.equals(lastUrl))blankFallback(u,"No cargó: "+d);else toast("No cargó un recurso: "+d);}
    public void onReceivedSslError(WebView v,final SslErrorHandler h,android.net.http.SslError e){
-     // Raíces de Android 4.4 viejas: validamos nosotros con raíces modernas
-     // incluidas en la app. Solo pasa si cadena + nombre de sitio son válidos.
      String host=null;try{host=Uri.parse(e.getUrl()).getHost();}catch(Exception ex){}
      final String fh=host;
      if(fh==null){h.cancel();toast("Certificado no válido: página detenida por seguridad");return;}
-     toast("Verificando certificado con raíces modernas…");
      new Thread(new Runnable(){public void run(){final boolean ok=TlsCheck.isValid(fh);
        runOnUiThread(new Runnable(){public void run(){if(ok){h.proceed();}else{h.cancel();toast("Certificado no válido para "+fh+": página detenida por seguridad");}}});}}).start();}});
   web.setDownloadListener(new DownloadListener(){public void onDownloadStart(String u,String ua,String cd,String mime,long len){download(u);}});
-  content.addView(web,new LinearLayout.LayoutParams(-1,820));
-  content.addView(tv("Pestañas: toca para cambiar, mantén presionada para cerrar.",13,MU,false));
-  section("⭐ Esta página");
-  Button read=obtn("📖 Modo lectura");read.setOnClickListener(new View.OnClickListener(){public void onClick(View v){readerMode();}});
-  Button fav=btn("⭐ Guardar favorito");fav.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String old=sp.getString("favs","");if(!old.contains(lastUrl))sp.edit().putString("favs",old+lastUrl+"\n").apply();toast("Favorito guardado");}});
-  grid2(read,fav);
-  Button copy=btn("📋 Copiar enlace");copy.setOnClickListener(new View.OnClickListener(){public void onClick(View v){android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cm.setPrimaryClip(ClipData.newPlainText("url",lastUrl));toast("Enlace copiado");}});
-  Button share=btn("↗ Compartir");share.setOnClickListener(new View.OnClickListener(){public void onClick(View v){Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,lastUrl);startActivity(Intent.createChooser(i,"Compartir enlace"));}});
-  grid2(copy,share);
-  Button setHome=btn("🏠 Fijar como inicio");setHome.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putString("home",lastUrl).apply();toast("Página de inicio guardada");}});
-  Button ext=btn("🌐 Abrir en otro");ext.setOnClickListener(new View.OnClickListener(){public void onClick(View v){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(lastUrl)));}catch(Exception e){toast("No hay otro navegador");}}});
-  grid2(setHome,ext);
-  section("🔎 Buscar en la página");
-  final EditText find=new EditText(this);find.setHint("Texto a buscar…");find.setTextColor(TX);find.setHintTextColor(MU);find.setBackgroundColor(CARD);find.setTextSize(16);find.setPadding(16,14,16,14);
-  content.addView(find,new LinearLayout.LayoutParams(-1,78));
-  Button fb=obtn("🔎 Buscar");fb.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.findAllAsync(find.getText().toString());}});
-  Button fn=btn("Siguiente ▾");fn.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.findNext(true);}});
-  grid2(fb,fn);
-  Button fp=btn("Anterior ▴");fp.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.findNext(false);}});
-  Button clearC=btn("🧹 Limpiar caché");clearC.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.clearCache(true);web.clearHistory();CookieManager.getInstance().removeAllCookie();toast("Caché, historial web y cookies limpios");}});
-  grid2(fp,clearC);
-  section("⚙ Ajustes ligeros");
-  Button ad=btn(adBlockOn?"🛡 Anuncios: bloqueados":"🛡 Anuncios: permitidos");ad.setOnClickListener(new View.OnClickListener(){public void onClick(View v){adBlockOn=!adBlockOn;toast(adBlockOn?"Bloqueador activado":"Bloqueador apagado");browserAt(lastUrl);}});
-  Button imgs=btn(sp.getBoolean("imgs",true)?"🖼 Imágenes: sí":"🖼 Imágenes: no");imgs.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putBoolean("imgs",!sp.getBoolean("imgs",true)).apply();browserAt(lastUrl);}});
-  grid2(ad,imgs);
-  Button js=btn(sp.getBoolean("js",true)?"⚙ JavaScript: sí":"⚙ JavaScript: no");js.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putBoolean("js",!sp.getBoolean("js",true)).apply();browserAt(lastUrl);}});
-  Button desk=btn(sp.getBoolean("desktop",false)?"🖥 Vista: escritorio":"📱 Vista: móvil");desk.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().putBoolean("desktop",!sp.getBoolean("desktop",false)).apply();browserAt(lastUrl);}});
-  grid2(js,desk);
-  Button zm=btn("A− Letra");zm.setOnClickListener(new View.OnClickListener(){public void onClick(View v){int z=Math.max(70,sp.getInt("zoom",100)-15);sp.edit().putInt("zoom",z).apply();web.getSettings().setTextZoom(z);toast("Letra "+z+"%");}});
-  Button zp=btn("A＋ Letra");zp.setOnClickListener(new View.OnClickListener(){public void onClick(View v){int z=Math.min(200,sp.getInt("zoom",100)+15);sp.edit().putInt("zoom",z).apply();web.getSettings().setTextZoom(z);toast("Letra "+z+"%");}});
-  grid2(zm,zp);
-  if(blocked>0)content.addView(tv("🛡 Anuncios bloqueados en esta sesión: "+blocked,14,MU,false));
-  section("🌐 Sitios ligeros para Android 4.4");
-  String[][] sites={{"Wikipedia ES","https://es.m.wikipedia.org"},{"Wikipedia EN","https://en.m.wikipedia.org"},{"Buscador ligero","https://html.duckduckgo.com/html/"},{"Wikcionario","https://es.m.wiktionary.org"},{"Libros gratis","https://www.gutenberg.org"},{"Noticias BBC Mundo","https://www.bbc.com/mundo"}};
-  for(int i=0;i<sites.length;i+=2){final String u1=sites[i][1],u2=sites[i+1][1];
-   Button b1=btn(sites[i][0]);b1.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(u1);}});
-   Button b2=btn(sites[i+1][0]);b2.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(u2);}});
-   grid2(b1,b2);}
-  String favs=sp.getString("favs","");if(favs.length()>0){section("⭐ Favoritos");
-   content.addView(tv("Mantén presionado un favorito para borrarlo.",13,MU,false));
-   for(final String f:favs.split("\n"))if(f.length()>3){Button b=btn("⭐ "+f);b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(f);}});
-    b.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){sp.edit().putString("favs",sp.getString("favs","").replace(f+"\n","")).apply();toast("Favorito borrado");browserAt(lastUrl);return true;}});content.addView(b);}}
-  String hist=sp.getString("hist","");if(hist.length()>0){section("🕘 Historial reciente");int shown=0;
-   for(final String f:hist.split("\n"))if(f.length()>3&&shown<8){shown++;Button b=btn(f);b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){web.loadUrl(f);}});content.addView(b);}
-   Button ch=btn("🧹 Borrar historial");ch.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sp.edit().remove("hist").apply();browserAt(lastUrl);}});content.addView(ch);}
-  card("⚠ Ojo con cuentas","Descargas van a la carpeta Download. Banco, correo, redes pesadas y YouTube moderno no entran: motor web 4.4 viejo. Los certificados se verifican con raíces modernas incluidas en la app, sin cuentas; si uno es falso o vencido, la página se detiene. No metas cuentas importantes.");
+  broot.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+  setContentView(broot);
   web.loadUrl(startUrl);}
- void goUrl(String q){q=q.trim();if(q.length()==0)return;
-  if(q.contains(" ")||!q.contains(".")){try{web.loadUrl("https://html.duckduckgo.com/html/?q="+java.net.URLEncoder.encode(q,"UTF-8"));}catch(Exception e){}return;}
+ void checkBlank(final WebView v,final String u){
+  try{v.evaluateJavascript("(function(){return document.body?document.body.innerText.length:0;})()",new ValueCallback<String>(){public void onReceiveValue(String r){
+   int n=0;try{n=Integer.parseInt(r.trim());}catch(Exception e){}
+   if(n<25&&web==v)blankFallback(u,"La página llegó en blanco en el motor web de Android 4.4.");}});}catch(Exception e){}}
+ void blankFallback(String u,String why){
+  if(web==null||u==null||u.equals(fallbackFor))return;fallbackFor=u;
+  String html="<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
+   +"<body style='font-family:sans-serif;background:#17120e;color:#fff;padding:24px'>"
+   +"<h2 style='color:#ff7a00'>🍊 No se pudo mostrar</h2><p>"+why+"</p><p style='word-break:break-all'>"+u+"</p>"
+   +"<p><a style='color:#ffb066;font-size:20px' href='"+u+"'>↻ Reintentar</a></p>"
+   +"<p><a style='color:#ffb066;font-size:20px' href='https://lite.duckduckgo.com/lite/'>🔎 Buscador ligero</a></p>"
+   +"<p><a style='color:#ffb066;font-size:20px' href='https://es.m.wikipedia.org'>📖 Wikipedia ES</a></p>"
+   +"<p>Prueba ☰ → Ajustes: JavaScript sí/no o vista móvil. GitHub y sitios modernos pueden no entrar en Android 4.4; baja APK por Bluetooth o microSD.</p></body></html>";
+  web.loadDataWithBaseURL("about:blank",html,"text/html","UTF-8",null);
+  if(prog!=null)prog.setText("Página en blanco: opciones abajo");}
+ void browserMenu(){
+  final String[] opts={"📖 Modo lectura","⭐ Guardar favorito","🏠 Ir a inicio","🏠 Fijar como inicio","🔎 Buscar en la página","🌐 Sitios ligeros","⭐ Favoritos","🕘 Historial","⚙ Ajustes ligeros","📋 Copiar enlace","↗ Compartir","🌐 Abrir en otro navegador","🧹 Limpiar caché","✕ Salir del navegador"};
+  new AlertDialog.Builder(this).setTitle("Navegador").setItems(opts,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+   if(w==0)readerMode();
+   else if(w==1){String old=sp.getString("favs","");if(!old.contains(lastUrl))sp.edit().putString("favs",old+lastUrl+"\n").apply();toast("Favorito guardado");}
+   else if(w==2)web.loadUrl(sp.getString("home","https://es.m.wikipedia.org"));
+   else if(w==3){sp.edit().putString("home",lastUrl).apply();toast("Página de inicio guardada");}
+   else if(w==4)findInPage();
+   else if(w==5)lightSites();
+   else if(w==6)pickList(sp.getString("favs",""),"Favoritos");
+   else if(w==7)pickList(sp.getString("hist",""),"Historial reciente");
+   else if(w==8)browserSettings();
+   else if(w==9){android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cm.setPrimaryClip(ClipData.newPlainText("url",lastUrl));toast("Enlace copiado");}
+   else if(w==10){Intent i=new Intent(Intent.ACTION_SEND);i.setType("text/plain");i.putExtra(Intent.EXTRA_TEXT,lastUrl);startActivity(Intent.createChooser(i,"Compartir enlace"));}
+   else if(w==11){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(lastUrl)));}catch(Exception e){toast("No hay otro navegador");}}
+   else if(w==12){web.clearCache(true);web.clearHistory();CookieManager.getInstance().removeAllCookie();toast("Caché, historial web y cookies limpios");}
+   else show(0);
+  }}).show();}
+ void findInPage(){final EditText e=new EditText(this);e.setHint("Texto a buscar…");
+  new AlertDialog.Builder(this).setTitle("Buscar en la página").setView(e)
+   .setPositiveButton("Buscar",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){web.findAllAsync(e.getText().toString());web.findNext(true);}})
+   .setNeutralButton("Siguiente",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){web.findNext(true);}})
+   .setNegativeButton("Anterior",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){web.findNext(false);}}).show();}
+ void lightSites(){final String[][] sites={{"Wikipedia ES","https://es.m.wikipedia.org"},{"Wikipedia EN","https://en.m.wikipedia.org"},{"Buscador ligero","https://lite.duckduckgo.com/lite/"},{"Wikcionario","https://es.m.wiktionary.org"},{"Libros gratis","https://www.gutenberg.org"},{"Noticias BBC Mundo","https://www.bbc.com/mundo"}};
+  String[] names=new String[sites.length];for(int i=0;i<sites.length;i++)names[i]=sites[i][0];
+  new AlertDialog.Builder(this).setTitle("Sitios ligeros Android 4.4").setItems(names,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){fallbackFor="";web.loadUrl(sites[w][1]);}}).show();}
+ void pickList(String data,String title){final List<String> items=new ArrayList<String>();
+  for(String f:data.split("\n"))if(f.length()>3&&items.size()<20)items.add(f);
+  if(items.isEmpty()){toast("Nada guardado todavía");return;}
+  new AlertDialog.Builder(this).setTitle(title).setItems(items.toArray(new String[0]),new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){fallbackFor="";web.loadUrl(items.get(w));}}).show();}
+ void browserSettings(){
+  final String[] opts={(adBlockOn?"🛡 Anuncios: bloqueados":"🛡 Anuncios: permitidos"),
+   (sp.getBoolean("imgs",true)?"🖼 Imágenes: sí":"🖼 Imágenes: no"),
+   (sp.getBoolean("js",true)?"⚙ JavaScript: sí":"⚙ JavaScript: no"),
+   (sp.getBoolean("desktop",false)?"🖥 Vista: escritorio":"📱 Vista: móvil"),
+   "A− Letra ("+sp.getInt("zoom",100)+"%)","A＋ Letra ("+sp.getInt("zoom",100)+"%)",
+   "🛡 Bloqueados en sesión: "+blocked};
+  new AlertDialog.Builder(this).setTitle("Ajustes ligeros").setItems(opts,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+   if(w==0){adBlockOn=!adBlockOn;toast(adBlockOn?"Bloqueador activado":"Bloqueador apagado");browserAt(lastUrl);}
+   else if(w==1){sp.edit().putBoolean("imgs",!sp.getBoolean("imgs",true)).apply();browserAt(lastUrl);}
+   else if(w==2){sp.edit().putBoolean("js",!sp.getBoolean("js",true)).apply();browserAt(lastUrl);}
+   else if(w==3){sp.edit().putBoolean("desktop",!sp.getBoolean("desktop",false)).apply();browserAt(lastUrl);}
+   else if(w==4){int z=Math.max(70,sp.getInt("zoom",100)-15);sp.edit().putInt("zoom",z).apply();web.getSettings().setTextZoom(z);toast("Letra "+z+"%");}
+   else if(w==5){int z=Math.min(200,sp.getInt("zoom",100)+15);sp.edit().putInt("zoom",z).apply();web.getSettings().setTextZoom(z);toast("Letra "+z+"%");}
+  }}).show();}
+ public void onBackPressed(){if(inBrowser&&web!=null&&web.canGoBack())web.goBack();else if(inBrowser)show(0);else super.onBackPressed();}
+ void goUrl(String q){fallbackFor="";q=q.trim();if(q.length()==0)return;
+  if(q.contains(" ")||!q.contains(".")){try{web.loadUrl("https://lite.duckduckgo.com/lite/?q="+java.net.URLEncoder.encode(q,"UTF-8"));}catch(Exception e){}return;}
   if(!q.startsWith("http"))q="https://"+q;web.loadUrl(q);}
  void addHist(String u){if(u==null||u.startsWith("about:"))return;String h=sp.getString("hist","");StringBuilder sb=new StringBuilder();sb.append(u).append("\n");int n=1;
   for(String f:h.split("\n"))if(f.length()>3&&!f.equals(u)&&n<30){sb.append(f).append("\n");n++;}
@@ -212,7 +236,7 @@ public class MainActivity extends Activity{
   card("Cómo pasar APK sin gestor","Bluetooth: en tu teléfono comparte el APK a la tableta y acepta; queda en Bluetooth/Descargas.\nMicroSD: copia desde teléfono con adaptador y mete la tarjeta.\nLuego vuelve aquí y toca el APK.");
   if(list.isEmpty())card("Sin APK encontrados","Revisa Descargas y Bluetooth en Archivos.");
   for(final File f:list){Button b=btn("📦 "+f.getName());b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){install(f);}});content.addView(b);}}
- void credits(){clear("Créditos");card("Orange Retro Tab v1.2.0","Hecho para Brandon · zakponeck\nvargvikernes05@gmail.com\nAndroid 4.4+ · sin cuentas · sin ROMs/BIOS");}
+ void credits(){clear("Créditos");card("Orange Retro Tab v1.3.0","Hecho para Brandon · zakponeck\nvargvikernes05@gmail.com\nAndroid 4.4+ · sin cuentas · sin ROMs/BIOS");}
  void startGame(int k){clear("Juego");GameView gv=new GameView(this,k);content.addView(gv,new LinearLayout.LayoutParams(-1,900));
   LinearLayout row=new LinearLayout(this);String[] bs={"◀","▲","▼","▶","●"};
   for(int i=0;i<bs.length;i++){final int d=i;Button b=obtn(bs[i]);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){gv.input(d);}});row.addView(b,new LinearLayout.LayoutParams(0,80,1));}
