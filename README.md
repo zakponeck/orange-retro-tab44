@@ -10,3 +10,6 @@ Créditos: zakponeck · vargvikernes05@gmail.com
 Límites honestos: el motor web de Android 4.4 es viejo; sitios simples sí, banco/correo/redes pesadas/YouTube moderno no. No metas cuentas importantes en Android 4.4.
 
 Ver `GUIA.md` para pasar el APK por Bluetooth o microSD sin gestor de archivos.
+
+## v1.1.0 — Navegador más completo
+Pestañas ligeras (hasta 5, guardar dirección sin cargar todas), historial reciente con borrado, favoritos borrables con presión larga, descargas a Download con aviso, modo lectura (extrae texto, A-/A+, guardar en Descargas), buscar en página, barra de progreso y detener, página de inicio fijable, sitios ligeros (Wikipedia, buscador, Wikcionario, Gutenberg, BBC Mundo), imágenes sí/no para ahorrar datos, JavaScript sí/no, vista móvil/escritorio, tamaño de letra, copiar/compartir enlace, abrir en otro navegador, limpiar caché/cookies, y certificados no confiables se detienen por seguridad. Misma firma que v1.0.0: instala encima y conserva datos.

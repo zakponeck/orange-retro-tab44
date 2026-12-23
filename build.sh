@@ -15,7 +15,7 @@ cd "$WORK" && zip -q unsigned.apk classes.dex && cd ..
 "$BT/zipalign" -f 4 "$WORK/unsigned.apk" "$WORK/aligned.apk"
 KEY="${KEYSTORE:-$HOME/workspace/orange-retro-tab44-signing/orange-retro-tab44.p12}"
 PASS_FILE="${KEY_PASS_FILE:-$HOME/workspace/orange-retro-tab44-signing/password.txt}"
-"$BT/apksigner" sign --ks "$KEY" --ks-pass "file:$PASS_FILE" --v1-signing-enabled true --v2-signing-enabled true --out Orange-Retro-Tab-v1.0.0.apk "$WORK/aligned.apk"
-"$BT/apksigner" verify --verbose Orange-Retro-Tab-v1.0.0.apk
-"$BT/aapt" dump badging Orange-Retro-Tab-v1.0.0.apk | head -5
-ls -l Orange-Retro-Tab-v1.0.0.apk
+"$BT/apksigner" sign --ks "$KEY" --ks-pass "file:$PASS_FILE" --v1-signing-enabled true --v2-signing-enabled true --out Orange-Retro-Tab-v1.1.0.apk "$WORK/aligned.apk"
+"$BT/apksigner" verify --verbose Orange-Retro-Tab-v1.1.0.apk
+"$BT/aapt" dump badging Orange-Retro-Tab-v1.1.0.apk | head -5
+ls -l Orange-Retro-Tab-v1.1.0.apk
