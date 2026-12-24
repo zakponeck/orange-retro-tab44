@@ -1,12 +1,12 @@
 package com.zakponeck.retrontab;
 import android.app.*;import android.content.*;import android.graphics.*;import android.media.MediaPlayer;import android.net.Uri;import android.os.*;import android.view.*;import android.webkit.*;import android.widget.*;import java.io.*;import java.util.*;import org.json.*;
 public class MainActivity extends Activity{
- LinearLayout root,side,content;TextView title;File cur;MediaPlayer mp;List<File> songs=new ArrayList<File>();int songIdx=-1;WebView web;EditText note;SharedPreferences sp;
+ LinearLayout root,side,content;TextView title;File cur;MediaPlayer mp;List<File> songs=new ArrayList<File>();int songIdx=-1;WebView web;EditText note;GameView gv;SharedPreferences sp;
  File clip;boolean clipCut=false;boolean adBlockOn=true;int blocked=0;float readerSize=19;java.util.List<String> tabs=new ArrayList<String>();int tabIdx=0;String lastUrl="https://es.m.wikipedia.org";TextView prog;
  int OR=0xFFFF7A00,BG=0xFF17120E,CARD=0xFF2A211A,TX=0xFFFFFFFF,MU=0xFFCBB9A6;
- static final String APP_VERSION="1.6.0";
+ static final String APP_VERSION="1.7.0";
  static final String UPDATE_API="https://api.github.com/repos/zakponeck/orange-retro-tab44/releases/latest";
- protected void onCreate(Bundle b){super.onCreate(b);sp=getSharedPreferences("retro",0);cur=Environment.getExternalStorageDirectory();
+ protected void onCreate(Bundle b){super.onCreate(b);sp=getSharedPreferences("retro",0);readerSize=sp.getFloat("readerSize",19);cur=Environment.getExternalStorageDirectory();
   root=new LinearLayout(this);root.setOrientation(LinearLayout.HORIZONTAL);root.setBackgroundColor(BG);
   side=new LinearLayout(this);side.setOrientation(LinearLayout.VERTICAL);side.setBackgroundColor(0xFF241A12);side.setPadding(14,18,14,14);
   TextView logo=tv("🍊 ORANGE\nRETRO TAB",21,TX,true);side.addView(logo);side.addView(tv("Android 4.4 · sin cuentas",13,MU,false));
@@ -23,7 +23,9 @@ public class MainActivity extends Activity{
  void grid2(Button a,Button b){LinearLayout r=new LinearLayout(this);r.addView(a,new LinearLayout.LayoutParams(0,84,1));LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,84,1);q.setMargins(10,0,0,0);r.addView(b,q);content.addView(r);}
  void section(String t){TextView h=tv(t,19,OR,true);h.setPadding(6,18,6,6);content.addView(h);}
  Button obtn(String s){Button b=btn(s);b.setBackgroundColor(OR);b.setTextColor(0xFF201205);return b;}
- void clear(String t){inBrowser=false;inProxy=false;setContentView(root);title.setText(t);content.removeAllViews();if(web!=null){web.destroy();web=null;}}
+ void clear(String t){inBrowser=false;inProxy=false;if(gv!=null){gv.run=false;gv.h.removeCallbacksAndMessages(null);gv=null;}setContentView(root);title.setText(t);content.removeAllViews();if(web!=null){web.destroy();web=null;}}
+ protected void onPause(){super.onPause();if(note!=null)sp.edit().putString("note",note.getText().toString()).apply();sp.edit().putFloat("readerSize",readerSize).apply();}
+ protected void onDestroy(){if(gv!=null){gv.run=false;gv.h.removeCallbacksAndMessages(null);}if(mp!=null){try{mp.release();}catch(Exception e){}mp=null;}if(web!=null){web.destroy();web=null;}super.onDestroy();}
  void card(String h,String d){LinearLayout c=new LinearLayout(this);c.setOrientation(LinearLayout.VERTICAL);c.setBackgroundColor(CARD);c.setPadding(18,12,18,12);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,0,0,12);c.setLayoutParams(p);c.addView(tv(h,20,TX,true));c.addView(tv(d,16,MU,false));content.addView(c);}
  void show(int k){switch(k){case 0:home();break;case 1:files(cur);break;case 2:browser();break;case 3:reader();break;case 4:music();break;case 5:photos();break;case 6:notes();break;case 7:games();break;case 8:arcade();break;case 9:apks();break;default:credits();}}
  void home(){clear("Inicio");card("Tu Galaxy Tab revive 🍊","Todo en una app ligera para Android 4.4: archivos, navegador, lector, música, fotos, notas, juegos y arcade. Sin cuentas, sin Play Store.");
@@ -39,8 +41,8 @@ public class MainActivity extends Activity{
   Button dl=btn("⬇ Descargas");dl.setOnClickListener(new View.OnClickListener(){public void onClick(View v){files(new File(Environment.getExternalStorageDirectory(),"Download"));}});row.addView(dl,new LinearLayout.LayoutParams(0,64,1));
   Button bt=btn("🔵 Bluetooth");bt.setOnClickListener(new View.OnClickListener(){public void onClick(View v){File b=new File(Environment.getExternalStorageDirectory(),"bluetooth");if(!b.exists())b=new File(Environment.getExternalStorageDirectory(),"Bluetooth");files(b);}});row.addView(bt,new LinearLayout.LayoutParams(0,64,1));content.addView(row);
   LinearLayout row2=new LinearLayout(this);
-  Button nf=btn("➕ Carpeta");nf.setOnClickListener(new View.OnClickListener(){public void onClick(View v){askName("Nueva carpeta","",new NameCb(){public void ok(String n){new File(dir,n).mkdirs();files(dir);}});}});row2.addView(nf,new LinearLayout.LayoutParams(0,64,1));
-  Button paste=btn(clip==null?"📋 Pegar":"📋 Pegar: "+clip.getName());paste.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(clip!=null){copyFile(clip,new File(dir,clip.getName()));if(clipCut)clip.delete();clip=null;files(dir);}}});row2.addView(paste,new LinearLayout.LayoutParams(0,64,1));
+  Button nf=btn("➕ Carpeta");nf.setOnClickListener(new View.OnClickListener(){public void onClick(View v){askName("Nueva carpeta","",new NameCb(){public void ok(String n){if(new File(dir,n).exists())toast("Ya existe ese nombre");else if(!new File(dir,n).mkdirs())toast("No se pudo crear");files(dir);}});}});row2.addView(nf,new LinearLayout.LayoutParams(0,64,1));
+  Button paste=btn(clip==null?"📋 Pegar":"📋 Pegar: "+clip.getName());paste.setOnClickListener(new View.OnClickListener(){public void onClick(View v){if(clip!=null){boolean ok=copyFile(clip,new File(dir,clip.getName()));if(ok){if(clipCut)deleteRec(clip);clip=null;}files(dir);}}});row2.addView(paste,new LinearLayout.LayoutParams(0,64,1));
   Button ext=btn("💳 microSD");ext.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String[] ps={"/storage/extSdCard","/storage/sdcard1","/mnt/extSdCard","/storage/external_SD"};for(String q:ps){File f=new File(q);if(f.exists()){files(f);return;}}toast("No se encontró microSD");}});row2.addView(ext,new LinearLayout.LayoutParams(0,64,1));content.addView(row2);
   final EditText search=new EditText(this);search.setHint("Buscar en esta carpeta…");search.setTextColor(TX);search.setHintTextColor(MU);search.setBackgroundColor(CARD);content.addView(search);
   Button sb=obtn("🔎 Buscar");sb.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String q=search.getText().toString().toLowerCase(Locale.US);List<File> all=find(dir,new String[]{""},4);clear("Resultados");for(final File f:all)if(f.getName().toLowerCase(Locale.US).contains(q)){Button b=btn((f.isDirectory()?"📁 ":"📄 ")+f.getName());b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View vv){openFile(f);}});content.addView(b);}}});content.addView(sb);
@@ -51,16 +53,20 @@ public class MainActivity extends Activity{
    b.setOnLongClickListener(new View.OnLongClickListener(){public boolean onLongClick(View v){fileMenu(f,dir);return true;}});content.addView(b);}
   content.addView(tv("Mantén presionado un archivo para copiar, mover, renombrar o borrar.",14,MU,false));}
  interface NameCb{void ok(String n);}
- void askName(String title,String init,final NameCb cb){final EditText e=new EditText(this);e.setText(init);new AlertDialog.Builder(this).setTitle(title).setView(e).setPositiveButton("OK",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String n=e.getText().toString().trim();if(n.length()>0)cb.ok(n);}}).setNegativeButton("Cancelar",null).show();}
+ void askName(String title,String init,final NameCb cb){final EditText e=new EditText(this);e.setText(init);new AlertDialog.Builder(this).setTitle(title).setView(e).setPositiveButton("OK",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String n=e.getText().toString().trim();if(n.length()==0||n.contains("/")||n.contains("\\")||n.equals(".")||n.equals(".."))toast("Nombre no válido (sin / ni ..)");else cb.ok(n);}}).setNegativeButton("Cancelar",null).show();}
  String human(long n){if(n<1024)return n+" B";if(n<1048576)return (n/1024)+" KB";if(n<1073741824)return (n/1048576)+" MB";return (n/1073741824)+" GB";}
- void copyFile(File a,File b){try{if(a.isDirectory()){b.mkdirs();File[] fs=a.listFiles();if(fs!=null)for(File f:fs)copyFile(f,new File(b,f.getName()));return;}
-  InputStream in=new FileInputStream(a);OutputStream out=new FileOutputStream(b);byte[] buf=new byte[16384];int r;while((r=in.read(buf))>0)out.write(buf,0,r);in.close();out.close();toast("Copiado: "+b.getName());}catch(Exception e){toast("Error al copiar");}}
+ boolean copyFile(File a,File b){try{if(b.exists()){toast("Ya existe "+b.getName()+": no se sobrescribió");return false;}
+  if(a.isDirectory()){if(!b.mkdirs())return false;File[] fs=a.listFiles();boolean ok=true;if(fs!=null)for(File f:fs)ok=copyFile(f,new File(b,f.getName()))&&ok;if(ok)toast("Copiado: "+b.getName());return ok;}
+  File tmp=new File(b.getParentFile(),b.getName()+".orange-part");
+  InputStream in=new FileInputStream(a);OutputStream out=new FileOutputStream(tmp);byte[] buf=new byte[16384];int r;while((r=in.read(buf))>0)out.write(buf,0,r);in.close();out.close();
+  if(tmp.length()!=a.length()||!tmp.renameTo(b)){tmp.delete();toast("Copia incompleta: no se tocó el original");return false;}
+  toast("Copiado: "+b.getName());return true;}catch(Exception e){toast("Error al copiar: "+e.getMessage());return false;}}
  void deleteRec(File f){if(f.isDirectory()){File[] fs=f.listFiles();if(fs!=null)for(File x:fs)deleteRec(x);}f.delete();}
  void fileMenu(final File f,final File dir){String[] opts={"Abrir","Copiar","Cortar (mover)","Renombrar","Borrar","Compartir"};
   new AlertDialog.Builder(this).setTitle(f.getName()).setItems(opts,new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
    if(w==0)openFile(f);else if(w==1){clip=f;clipCut=false;toast("Copiado, ve a la carpeta y Pegar");files(dir);}
    else if(w==2){clip=f;clipCut=true;toast("Cortado, ve a la carpeta y Pegar");files(dir);}
-   else if(w==3)askName("Renombrar",f.getName(),new NameCb(){public void ok(String n){f.renameTo(new File(dir,n));files(dir);}});
+   else if(w==3)askName("Renombrar",f.getName(),new NameCb(){public void ok(String n){File dst=new File(dir,n);if(dst.exists())toast("Ya existe ese nombre: no se renombró");else if(!f.renameTo(dst))toast("No se pudo renombrar");files(dir);}});
    else if(w==4)new AlertDialog.Builder(MainActivity.this).setTitle("¿Borrar "+f.getName()+"?").setPositiveButton("Borrar",new DialogInterface.OnClickListener(){public void onClick(DialogInterface dd,int ww){deleteRec(f);files(dir);}}).setNegativeButton("Cancelar",null).show();
    else{try{Intent i=new Intent(Intent.ACTION_SEND);i.setType("*/*");i.putExtra(Intent.EXTRA_STREAM,Uri.fromFile(f));startActivity(Intent.createChooser(i,"Compartir")); }catch(Exception e){toast("No se pudo compartir");}}
   }}).show();}
@@ -267,7 +273,7 @@ public class MainActivity extends Activity{
    Button plus=btn("A+");plus.setOnClickListener(new View.OnClickListener(){public void onClick(View vv){readerSize=Math.min(34,readerSize+2);tvv.setTextSize(readerSize);}});
    rr.addView(minus,new LinearLayout.LayoutParams(0,64,1));rr.addView(plus,new LinearLayout.LayoutParams(0,64,1));content.addView(rr);content.addView(tvv);}});}
  List<File> find(File d,String[] ext,int depth){List<File> out=new ArrayList<File>();if(d==null||depth<0)return out;File[] fs=d.listFiles();if(fs==null)return out;
-  for(File f:fs){if(f.isDirectory()&&!f.getName().startsWith("."))out.addAll(find(f,ext,depth-1));else{String n=f.getName().toLowerCase(Locale.US);for(String e:ext)if(n.endsWith(e))out.add(f);}}return out;}
+  for(File f:fs){if(out.size()>=400)break;if(f.isDirectory()&&!f.getName().startsWith("."))out.addAll(find(f,ext,depth-1));else{String n=f.getName().toLowerCase(Locale.US);for(String e:ext)if(n.endsWith(e)&&out.size()<400)out.add(f);}}return out;}
  void reader(){clear("Lector");List<File> books=find(Environment.getExternalStorageDirectory(),new String[]{".txt",".md"},3);
   if(books.isEmpty())card("Sin libros .txt","Pasa libros en texto por Bluetooth o microSD a Descargas y vuelve aquí.");
   for(final File f:books){Button b=btn("📖 "+f.getName());b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){readText(f);}});content.addView(b);}}
@@ -282,10 +288,10 @@ public class MainActivity extends Activity{
   row.addView(pause,new LinearLayout.LayoutParams(0,64,1));row.addView(next,new LinearLayout.LayoutParams(0,64,1));content.addView(row);
   if(songs.isEmpty())card("Sin música","Pasa MP3 por Bluetooth o microSD.");
   for(int i=0;i<songs.size();i++){final File f=songs.get(i);Button b=btn("🎵 "+f.getName());b.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){play(f);}});content.addView(b);}}
- void play(File f){try{if(mp!=null){mp.stop();mp.release();}mp=new MediaPlayer();mp.setDataSource(f.getAbsolutePath());mp.prepare();mp.start();songIdx=songs.indexOf(f);toast("▶ "+f.getName());}catch(Exception e){toast("No se pudo reproducir");}}
+ void play(File f){try{if(mp!=null){mp.stop();mp.release();}mp=new MediaPlayer();mp.setDataSource(f.getAbsolutePath());mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener(){public void onCompletion(MediaPlayer m){if(songs.size()>1)play(songs.get((songIdx+1)%songs.size()));}});mp.prepare();mp.start();songIdx=songs.indexOf(f);toast("▶ "+f.getName());}catch(Exception e){toast("No se pudo reproducir");}}
  void photos(){clear("Fotos");List<File> pics=find(Environment.getExternalStorageDirectory(),new String[]{".jpg",".jpeg",".png"},3);
   if(pics.isEmpty())card("Sin fotos","Pasa fotos por Bluetooth o microSD.");
-  for(final File f:pics){try{Bitmap bm=decodeSampled(f,640);if(bm==null)continue;ImageView iv=new ImageView(this);iv.setImageBitmap(Bitmap.createScaledBitmap(bm,640,Math.max(200,640*bm.getHeight()/Math.max(1,bm.getWidth())),true));iv.setAdjustViewBounds(true);
+  int shown=0;for(final File f:pics){if(shown>=60){content.addView(tv("Mostrando 60 de "+pics.size()+" fotos (tableta ligera). Busca el resto en Archivos.",15,MU,false));break;}shown++;try{Bitmap bm=decodeSampled(f,640);if(bm==null)continue;ImageView iv=new ImageView(this);iv.setImageBitmap(Bitmap.createScaledBitmap(bm,640,Math.max(200,640*bm.getHeight()/Math.max(1,bm.getWidth())),true));iv.setAdjustViewBounds(true);
    iv.setOnClickListener(new View.OnClickListener(){public void onClick(View v){viewPhoto(f);}});content.addView(iv);content.addView(tv(f.getName(),14,MU,false));}catch(Exception e){}}}
  Bitmap decodeSampled(File f,int max){BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeFile(f.getAbsolutePath(),o);int s=1;while(o.outWidth/s>max*2||o.outHeight/s>max*2)s*=2;BitmapFactory.Options o2=new BitmapFactory.Options();o2.inSampleSize=s;return BitmapFactory.decodeFile(f.getAbsolutePath(),o2);}
  void viewPhoto(File f){clear(f.getName());Bitmap bm=decodeSampled(f,1280);ImageView iv=new ImageView(this);iv.setImageBitmap(bm);iv.setAdjustViewBounds(true);content.addView(iv);}
@@ -325,7 +331,7 @@ public class MainActivity extends Activity{
     notes=j.optString("body","");if(notes.length()>700)notes=notes.substring(0,700)+"…";
     JSONArray assets=j.optJSONArray("assets");
     if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject a=assets.getJSONObject(i);
-     if(a.optString("name","").toLowerCase(Locale.US).endsWith(".apk")){url=a.optString("browser_download_url","");size=a.optLong("size",0);break;}}
+     String an=a.optString("name","");String au=a.optString("browser_download_url","");if(an.startsWith("Orange-Retro-Tab-")&&an.endsWith(".apk")&&au.startsWith("https://github.com/zakponeck/orange-retro-tab44/releases/download/")){url=au;size=a.optLong("size",0);break;}}
     if(url.length()==0&&tag.length()>0)url="https://github.com/zakponeck/orange-retro-tab44/releases/download/"+tag+"/Orange-Retro-Tab-"+tag+".apk";
    }catch(Exception e){err=e;
     // Respaldo sin API (la API gratis limita por IP): la pagina de ultima
@@ -386,13 +392,16 @@ public class MainActivity extends Activity{
     if(in==null)throw new IOException("No se pudo abrir la descarga");
     File dir=new File(Environment.getExternalStorageDirectory(),"Download");dir.mkdirs();
     final File out=new File(dir,"Orange-Retro-Tab-v"+ver+".apk");
-    FileOutputStream fos=new FileOutputStream(out);
+    final File part=new File(dir,"Orange-Retro-Tab-v"+ver+".apk.orange-part");
+    FileOutputStream fos=new FileOutputStream(part);
     byte[] buf=new byte[16384];int r;long done=0;int lastPct=-1;
     while((r=in.read(buf))>0){fos.write(buf,0,r);done+=r;
      if(total>0){final int pct=(int)(done*100/total);
       if(pct!=lastPct){lastPct=pct;runOnUiThread(new Runnable(){public void run(){bar.setProgress(pct);}});}}}
     fos.close();in.close();
-    if(out.length()<10000)throw new IOException("El APK bajó incompleto");
+    if(part.length()<10000||(total>0&&part.length()!=total)){long got=part.length();part.delete();throw new IOException("El APK bajó incompleto ("+got+" de "+total+" bytes)");}
+    if(out.exists())out.delete();
+    if(!part.renameTo(out)){part.delete();throw new IOException("No se pudo guardar el APK en Download");}
     runOnUiThread(new Runnable(){public void run(){dlg.dismiss();
      toast("Descargado en Download/"+out.getName());install(out);}});
    }catch(final Exception e){
@@ -401,7 +410,7 @@ public class MainActivity extends Activity{
       .setMessage("Revisa el WiFi e inténtalo otra vez, o pasa el APK por Bluetooth/microSD.\n\nDetalle: "+e.getMessage())
       .setPositiveButton("OK",null).show();}});
    }}}).start();}
- void startGame(int k){clear("Juego");GameView gv=new GameView(this,k);content.addView(gv,new LinearLayout.LayoutParams(-1,900));
+ void startGame(int k){clear("Juego");gv=new GameView(this,k);content.addView(gv,new LinearLayout.LayoutParams(-1,900));
   LinearLayout row=new LinearLayout(this);String[] bs={"◀","▲","▼","▶","●"};
   for(int i=0;i<bs.length;i++){final int d=i;Button b=obtn(bs[i]);b.setOnClickListener(new View.OnClickListener(){public void onClick(View v){gv.input(d);}});row.addView(b,new LinearLayout.LayoutParams(0,80,1));}
   content.addView(row);content.addView(tv("Toca la pantalla o usa botones grandes.",15,MU,false));}
@@ -450,5 +459,4 @@ public class MainActivity extends Activity{
      p.setColor(TX);p.setTextSize(54);c.drawText(open[i]?String.valueOf(mem[i]):"?",x+55,y+95,p);}}
    if(mode==4){for(int i=0;i<4;i++)for(int j=0;j<4;j++){float x=40+j*170,y=90+i*170;p.setColor(grid[i][j]==0?CARD:OR);c.drawRect(x,y,x+150,y+150,p);
      p.setColor(TX);p.setTextSize(48);if(grid[i][j]>0)c.drawText(String.valueOf(grid[i][j]),x+42,y+92,p);}}}}
- protected void onDestroy(){if(mp!=null)mp.release();super.onDestroy();}
 }
